@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>统一启动项管理器 - Startup Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <h1>启动项管理器</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="refreshBtn" class="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        刷新
+                    </button>
+                    <span class="last-updated" id="lastUpdated">上次更新: --</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="stats-section" id="statsSection">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon total">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="8" y1="6" x2="21" y2="6"></line>
+                            <line x1="8" y1="12" x2="21" y2="12"></line>
+                            <line x1="8" y1="18" x2="21" y2="18"></line>
+                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="statTotal">--</div>
+                        <div class="stat-label">总启动项</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon running">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="statRunning">--</div>
+                        <div class="stat-label">正在运行</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon disabled">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="statDisabled">--</div>
+                        <div class="stat-label">已禁用</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon warning">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="statHighRisk">--</div>
+                        <div class="stat-label">高风险</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="filter-section">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>类型筛选</label>
+                    <div class="filter-buttons" id="typeFilters">
+                        <button class="filter-btn active" data-type="all">全部</button>
+                        <button class="filter-btn" data-type="LaunchAgent">LaunchAgent</button>
+                        <button class="filter-btn" data-type="LaunchDaemon">LaunchDaemon</button>
+                        <button class="filter-btn" data-type="LoginItem">登录项</button>
+                        <button class="filter-btn" data-type="HelperTool">Helper Tool</button>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>状态筛选</label>
+                    <div class="filter-buttons" id="statusFilters">
+                        <button class="filter-btn active" data-status="all">全部</button>
+                        <button class="filter-btn" data-status="running">运行中</button>
+                        <button class="filter-btn" data-status="stopped">已停止</button>
+                        <button class="filter-btn" data-status="disabled">已禁用</button>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>搜索</label>
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="searchInput" placeholder="搜索名称、来源App...">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="list-section">
+            <div class="list-header">
+                <h2>启动项列表</h2>
+                <div class="list-sort">
+                    <label>排序:</label>
+                    <select id="sortSelect">
+                        <option value="name">名称</option>
+                        <option value="cpu">CPU占用</option>
+                        <option value="memory">内存占用</option>
+                        <option value="impact">影响等级</option>
+                        <option value="type">类型</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="items-list" id="itemsList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>正在扫描系统启动项...</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="detailModal">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">启动项详情</h3>
+                <button class="modal-close" id="modalClose">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
