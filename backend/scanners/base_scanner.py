@@ -55,7 +55,7 @@ class BaseScanner(ABC):
         
         return None
     
-    def _enrich_item(self, item: StartupItem, plist_data: Optional[dict] = None) -> StartupItem:
+    def _enrich_item(self, item: StartupItem, plist_data: Optional[dict] = None, deep_scan: bool = False) -> StartupItem:
         if plist_data:
             item.description = plist_data.get("Label") or plist_data.get("BundleIdentifier")
             item.bundle_id = plist_data.get("BundleIdentifier") or plist_data.get("Label")
@@ -74,7 +74,7 @@ class BaseScanner(ABC):
             item.disabled = bool(plist_data.get("Disabled", False))
             item.enabled = not item.disabled
         
-        if item.executable_path and os.path.exists(item.executable_path):
+        if deep_scan and item.executable_path and os.path.exists(item.executable_path):
             app_name, app_path = find_owner_app(item.executable_path)
             if app_name:
                 item.source_app = app_name
@@ -99,5 +99,21 @@ class BaseScanner(ABC):
         item.impact_level = impact_level
         item.impact_description = impact_description
         item.dependencies = ImpactAnalyzer.get_dependencies(item)
+        
+        return item
+    
+    def enrich_item_deep(self, item: StartupItem) -> StartupItem:
+        if item.executable_path and os.path.exists(item.executable_path):
+            app_name, app_path = find_owner_app(item.executable_path)
+            if app_name:
+                item.source_app = app_name
+            if app_path:
+                item.source_app_path = app_path
+            
+            sig_status, sig_details, signing_auth, team_id = verify_signature(item.executable_path)
+            item.signature_status = sig_status
+            item.signature_details = sig_details
+            item.signing_authority = signing_auth
+            item.team_identifier = team_id
         
         return item

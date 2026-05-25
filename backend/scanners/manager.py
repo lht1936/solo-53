@@ -19,8 +19,9 @@ class StartupItemManager:
             HelperToolsScanner()
         ]
         self._items_cache: Dict[str, StartupItem] = {}
+        self._deep_scanned_ids: set = set()
     
-    def scan_all(self, refresh: bool = False) -> List[StartupItem]:
+    def scan_all(self, refresh: bool = False, deep_scan: bool = False) -> List[StartupItem]:
         if not refresh and self._items_cache:
             return list(self._items_cache.values())
         
@@ -42,26 +43,39 @@ class StartupItemManager:
                 unique_items.append(item)
                 self._items_cache[item.id] = item
         
+        if deep_scan:
+            self._deep_scan_items(unique_items)
+        
         return unique_items
     
-    def get_by_id(self, item_id: str) -> Optional[StartupItem]:
-        if item_id in self._items_cache:
-            return self._items_cache[item_id]
+    def _deep_scan_items(self, items: List[StartupItem]):
+        for item in items:
+            if item.id not in self._deep_scanned_ids:
+                try:
+                    for scanner in self.scanners:
+                        scanner.enrich_item_deep(item)
+                    self._deep_scanned_ids.add(item.id)
+                except Exception:
+                    pass
+    
+    def get_by_id(self, item_id: str, deep_scan: bool = True) -> Optional[StartupItem]:
+        item = self._items_cache.get(item_id)
         
-        for scanner in self.scanners:
-            items = scanner.scan()
-            for item in items:
-                if item.id == item_id:
-                    self._items_cache[item_id] = item
-                    return item
+        if item and deep_scan and item.id not in self._deep_scanned_ids:
+            try:
+                for scanner in self.scanners:
+                    scanner.enrich_item_deep(item)
+                self._deep_scanned_ids.add(item.id)
+            except Exception:
+                pass
         
-        return None
+        return item
     
     def get_by_type(self, item_type: StartupItemType) -> List[StartupItem]:
         return [item for item in self.scan_all() if item.type == item_type]
     
     def disable_item(self, item_id: str) -> Tuple[bool, str]:
-        item = self.get_by_id(item_id)
+        item = self.get_by_id(item_id, deep_scan=False)
         if not item:
             return False, "Item not found"
         
@@ -75,7 +89,7 @@ class StartupItemManager:
         return False, "Unsupported item type"
     
     def enable_item(self, item_id: str) -> Tuple[bool, str]:
-        item = self.get_by_id(item_id)
+        item = self.get_by_id(item_id, deep_scan=False)
         if not item:
             return False, "Item not found"
         
